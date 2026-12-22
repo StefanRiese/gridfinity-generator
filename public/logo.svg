@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="t">
+  <title id="t">Gridfinity Generator</title>
+  <rect x="4" y="4" width="56" height="56" rx="13" fill="#d9661a"/>
+  <!-- cells of a base plate -->
+  <g fill="#5c2606">
+    <rect x="11" y="11" width="19.5" height="19.5" rx="5"/>
+    <rect x="33.5" y="11" width="19.5" height="19.5" rx="5"/>
+    <rect x="11" y="33.5" width="19.5" height="19.5" rx="5"/>
+    <rect x="33.5" y="33.5" width="19.5" height="19.5" rx="5"/>
+  </g>
+  <!-- a box over two cells and a round holder -->
+  <rect x="13" y="13" width="38" height="15.5" rx="4" fill="#fff"/>
+  <path d="M27 15.5v10.5M37 15.5v10.5" stroke="#d9661a" stroke-width="2.5"/>
+  <circle cx="43.25" cy="43.25" r="6.5" fill="none" stroke="#fff" stroke-width="3.5"/>
+</svg>

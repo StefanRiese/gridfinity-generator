@@ -1,0 +1,44 @@
+@import "3d-generator/style.css";
+
+/* what to make: the drawer over the whole width, the single parts in pairs */
+.seg[aria-label="What to make"] { display: grid; grid-template-columns: 1fr 1fr; }
+.seg[aria-label="What to make"] button[data-kind="layout"] { grid-column: 1 / -1; }
+
+/* space between the buttons below the settings and the download section */
+.actions { padding-bottom: 20px; }
+
+/* plan of the drawer */
+.row.items, .row.to-drawer { display: block; }
+.row.items { position: relative; }
+.row.items > .revert { position: absolute; top: -30px; right: 0; }
+.plan {
+  position: relative; margin: 4px auto 10px; touch-action: none; cursor: crosshair; user-select: none;
+  outline: 1px solid var(--muted); border-radius: 2px;
+  background-color: var(--bg);
+  background-image: linear-gradient(to right, var(--line) 1px, transparent 1px), linear-gradient(to top, var(--line) 1px, transparent 1px);
+  background-position: 0 100%;
+}
+.plan .item {
+  --c: #d9661a;
+  position: absolute; display: flex; align-items: center; justify-content: center; overflow: hidden;
+  border: 2px solid var(--bg); border-radius: 7px; background: var(--c); color: #fff; background-clip: padding-box;
+  font-size: 0.72rem; font-weight: 600; line-height: 1.05; text-align: center; cursor: grab;
+}
+.plan .item.round { --c: #26776d; }
+.plan .item.cells { --c: #3c6c9c; }
+.plan .item.box { --c: #b9520f; }
+.plan .item[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--text); z-index: 2; }
+.plan .item:focus-visible { outline: 3px solid var(--text); outline-offset: -1px; z-index: 3; }
+.plan .item.new { opacity: 0.7; pointer-events: none; }
+.plan .item.bad { --c: var(--bad); opacity: 0.75; z-index: 4; }
+.plan .grip { position: absolute; right: 0; bottom: 0; width: 14px; height: 14px; cursor: nwse-resize;
+  background: linear-gradient(135deg, transparent 50%, #fff 50%); }
+.plan-tools { display: grid; gap: 6px; font-size: 0.85rem; }
+.plan-line { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 6px; align-items: center; }
+.plan-bar { display: flex; gap: 6px; }
+.plan-bar button { flex: 1; padding: 6px 4px; }
+
+.to-drawer button { width: 100%; margin-top: 4px; }
+.to-drawer > .revert { display: none; }
+
+#toggles label[hidden] { display: none; }
