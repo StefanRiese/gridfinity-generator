@@ -16,8 +16,11 @@ preview, download 3MF or STL. Plan a whole drawer and check it before you print.
 
 ## What you can make
 
+The page has two areas: **Single part** makes a box, a holder or a base plate, **Drawer planner** puts them together.
+The most important settings are always visible, the others are folded into groups below the summary.
+
 **Whole drawer** – enter the inside size of the drawer, then put boxes on the plan: drag over free cells to add one,
-drag it to move it, its corner to resize it. Choose its content from the samples, or press *Edit…* to open it with all
+drag it to move it, its corner to resize it. Choose its content from the samples (a picture shows the one under the pointer), or press *Edit…* to open it with all
 its settings; *Update it in the drawer* brings it back. A design made on its own gets there with *Add to the drawer*.
 *Fill* puts boxes on all free cells. A click on a box in the 3D view selects it too. The page tells you what is too high for the
 drawer, which objects do not fit, how much filament it takes and how many print beds.

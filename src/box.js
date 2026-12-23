@@ -4,46 +4,47 @@ import { M, C, alongX, block, body, cells, cube, footHoles, meshOf, outer, room,
 import { letters } from "./text.js";
 
 const EVEN = 1, COLUMNS = 2, SLIDING = 3;
-export const MAGNETS = [{ v: 0, label: "None" }, { v: 1, label: "Magnets" }, { v: 2, label: "+ screws" }];
-export const MAGNET_PARAMS = [
-  { group: "Magnets", key: "magnet_d", label: "Hole diameter", value: 6.5, min: 3, max: 10, step: 0.1, when: (P) => !!P.magnet,
+/** Folded groups that boxes and holders share. */
+export const FINE = "Fine tuning";
+export const MAGNET = { key: "magnet", label: "In the feet", type: "choice", value: 0, options: [{ v: 0, label: "None" }, { v: 1, label: "Magnets" }, { v: 2, label: "+ screws" }] };
+export const MAGNET_HOLES = [
+  { group: FINE, key: "magnet_d", label: "Magnet hole Ø", value: 6.5, min: 3, max: 10, step: 0.1, when: (P) => !!P.magnet,
     hint: "For 6 × 2 mm magnets that are glued in" },
-  { group: "Magnets", key: "magnet_h", label: "Hole depth", value: 2.4, min: 1, max: 4, step: 0.1, when: (P) => !!P.magnet },
+  { group: FINE, key: "magnet_h", label: "Magnet hole depth", value: 2.4, min: 1, max: 4, step: 0.1, when: (P) => !!P.magnet },
 ];
 
+// main: what nearly every box needs; the other groups are folded
 export const BOX_PARAMS = [
   { group: "Size", main: true, key: "w", label: "Width (cells)", value: 2, min: 1, max: 8, step: 1 },
-  { group: "Size", main: true, key: "d", label: "Depth (cells)", value: 2, min: 1, max: 8, step: 1, hint: "One cell is 42 × 42 mm" },
-  { group: "Size", main: true, key: "h", label: "Height (× 7)", value: 6, min: 2, max: 24, step: 1, hint: "Units of 7 mm, foot and floor included" },
+  { group: "Size", main: true, key: "d", label: "Depth (cells)", value: 2, min: 1, max: 8, step: 1 },
+  { group: "Size", main: true, key: "h", label: "Height (× 7)", value: 6, min: 2, max: 24, step: 1 },
   { group: "Separators", main: true, key: "sep", label: "Kind", type: "select", value: EVEN, options: [
     { v: 0, label: "None" }, { v: EVEN, label: "Even grid" }, { v: COLUMNS, label: "Columns, each its own" }, { v: SLIDING, label: "Loose, to slide in" }] },
   { group: "Separators", main: true, key: "div_x", label: "Side by side", value: 2, min: 1, max: 12, step: 1, when: (P) => P.sep === EVEN },
   { group: "Separators", main: true, key: "div_y", label: "Front to back", value: 1, min: 1, max: 12, step: 1, when: (P) => P.sep === EVEN },
   { group: "Separators", main: true, key: "columns", type: "list", value: "2:1;1:3", when: (P) => P.sep === COLUMNS,
     itemLabel: "column", newItem: { share: 1, rows: 2 },
-    columns: [{ f: "share", label: "Width share", min: 0.1, max: 20, step: 0.5 }, { f: "rows", label: "Compartments", min: 1, max: 12, step: 1 }],
-    hint: "From left to right. Shares 2 and 1: the first column is twice as wide" },
-  { group: "Separators", main: true, key: "loose", label: "Separators to print", value: 2, min: 1, max: 20, step: 1, when: (P) => P.sep === SLIDING },
-  { group: "Separators", main: true, key: "slot_pitch", label: "Slot every", value: 14, min: 6, max: 60, step: 1, when: (P) => P.sep === SLIDING },
-  { group: "Comfort", main: true, key: "scoop", label: "Front scoop", value: 10, min: 0, max: 40, step: 1, when: (P) => P.sep !== SLIDING,
-    hint: "Radius of the slope that lets small parts slide out; 0 = none" },
-  { group: "Comfort", main: true, key: "label", label: "Label shelf", type: "choice", value: 0, when: (P) => P.sep !== SLIDING,
+    columns: [{ f: "share", label: "Width share", min: 0.1, max: 20, step: 0.5 }, { f: "rows", label: "Compartments", min: 1, max: 12, step: 1 }] },
+  { group: "Separators", main: true, key: "loose", label: "How many", value: 2, min: 1, max: 20, step: 1, when: (P) => P.sep === SLIDING },
+  { group: "Labels and scoop", key: "label", label: "Label shelf", type: "choice", value: 0, when: (P) => P.sep !== SLIDING,
     options: [{ v: 0, label: "None" }, { v: 1, label: "Back row" }, { v: 2, label: "All" }] },
-  { group: "Comfort", main: true, key: "labels", label: "Label text", type: "text", value: "", placeholder: "M3, M4, Nuts …", when: (P) => P.sep !== SLIDING && P.label > 0,
-    hint: "Engraved, separated by commas; from left to right, back row first" },
-  { group: "Comfort", main: true, key: "lid", label: "Lid", type: "choice", value: 0, when: (P) => !!P.lip,
+  { group: "Labels and scoop", key: "labels", label: "Label text", type: "text", value: "", placeholder: "M3, M4, Nuts …", when: (P) => P.sep !== SLIDING && P.label > 0,
+    hint: "Separated by commas; from left to right, back row first" },
+  { group: "Labels and scoop", key: "scoop", label: "Front scoop", value: 10, min: 0, max: 40, step: 1, when: (P) => P.sep !== SLIDING,
+    hint: "Slope that lets small parts slide out; 0 = none" },
+  { group: "Lid and stacking", key: "lip", label: "Stacking lip", type: "checkbox", value: 1, hint: "Holds a lid or another box on top" },
+  { group: "Lid and stacking", key: "lid", label: "Lid", type: "choice", value: 0, when: (P) => !!P.lip,
     options: [{ v: 0, label: "None" }, { v: 1, label: "Flat" }, { v: 2, label: "Stackable" }] },
-  { group: "Comfort", main: true, key: "lid_text", label: "Text on the lid", type: "text", value: "", when: (P) => !!P.lip && P.lid === 1 },
-  { group: "Walls", key: "lip", label: "Stacking lip", type: "checkbox", value: 1, hint: "Another box can stand on top; adds 3.8 mm" },
-  { group: "Walls", key: "wall", label: "Outer walls", value: 1.2, min: 0.8, max: 2.6, step: 0.1 },
-  { group: "Walls", key: "div_t", label: "Separators", value: 1.2, min: 0.8, max: 4, step: 0.1, when: (P) => P.sep > 0 },
-  { group: "Walls", key: "div_drop", label: "Separators lower by", value: 0, min: 0, max: 60, step: 1, when: (P) => P.sep > 0 },
-  { group: "Walls", key: "label_depth", label: "Label shelf depth", value: 12, min: 8, max: 20, step: 1, when: (P) => P.sep !== SLIDING && P.label > 0 },
-  { group: "Walls", key: "comb", label: "Honeycomb walls", type: "checkbox", value: 0, hint: "Saves filament; not for parts smaller than 7 mm" },
-  { group: "Magnets", key: "magnet", label: "In the feet", type: "choice", value: 0, options: MAGNETS },
-  ...MAGNET_PARAMS,
-  { group: "Magnets", key: "lite", label: "Hollow feet", type: "checkbox", value: 0, when: (P) => !P.magnet,
-    hint: "Less filament and more room, but no flat floor" },
+  { group: "Lid and stacking", key: "lid_text", label: "Text on it", type: "text", value: "", when: (P) => !!P.lip && P.lid === 1 },
+  { group: "Magnets and saving filament", ...MAGNET },
+  { group: "Magnets and saving filament", key: "comb", label: "Honeycomb walls", type: "checkbox", value: 0 },
+  { group: "Magnets and saving filament", key: "lite", label: "Hollow feet", type: "checkbox", value: 0, when: (P) => !P.magnet, hint: "More room, but no flat floor" },
+  { group: FINE, key: "wall", label: "Outer walls", value: 1.2, min: 0.8, max: 2.6, step: 0.1 },
+  { group: FINE, key: "div_t", label: "Separators", value: 1.2, min: 0.8, max: 4, step: 0.1, when: (P) => P.sep > 0 },
+  { group: FINE, key: "div_drop", label: "Separators lower", value: 0, min: 0, max: 60, step: 1, when: (P) => P.sep > 0 },
+  { group: FINE, key: "slot_pitch", label: "Slot every", value: 14, min: 6, max: 60, step: 1, when: (P) => P.sep === SLIDING },
+  { group: FINE, key: "label_depth", label: "Label shelf depth", value: 12, min: 8, max: 20, step: 1, when: (P) => P.sep !== SLIDING && P.label > 0 },
+  ...MAGNET_HOLES,
 ];
 
 /** Compartments and the separators between them, seen from above. */

@@ -6,6 +6,20 @@ and this project uses [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-23
+
+### Added
+
+- The lists of samples show a picture, the size and the content of the design under the pointer, also with the
+  arrow keys. For a box in the drawer the picture has the size of that box.
+
+### Changed
+
+- Two areas instead of one list: *Single part* for a box, a holder or a base plate, *Drawer planner* for the whole drawer.
+  The first visit starts with a single box.
+- Simpler settings: only the settings nearly every design needs are always visible. The others are folded into a line per group, which says “changed” while one of its settings differs from the default.
+- The magnets for all boxes of a drawer are with the base plate.
+
 ## [0.1.0] - 2026-12-22
 
 First version.

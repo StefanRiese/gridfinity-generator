@@ -1,11 +1,12 @@
 import * as THREE from "three";
 import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { strToU8, zipSync } from "fflate";
-import { addSlider, addToggle, connectWorker, createGenerator, esc, toGeometry } from "3d-generator";
+import { addAreas, addSlider, addToggle, connectWorker, createGenerator, esc, toGeometry } from "3d-generator";
 import { writeSTL } from "3d-generator/stl";
 import { gridOf } from "./base.js";
 import { KINDS } from "./kinds.js";
 import { changes, findPlace, formatItems, free, itemName, itemSettings, parseItems } from "./layout.js";
+import { createPicker } from "./picker.js";
 import { createPlan } from "./plan.js";
 import { arrange, printMesh } from "./print.js";
 import { build3MF } from "./threemf.js";
@@ -13,6 +14,7 @@ import { BED, mm, outerSize, plural } from "./spec.js";
 import { version } from "../package.json";
 
 const call = connectWorker(new Worker(new URL("./worker.js", import.meta.url), { type: "module" }));
+const STORE = "gridfinity-generator";
 let app, last = null; // last = { kind, P, r }
 
 // ------------------------------------------------------------ 3D view
@@ -46,6 +48,22 @@ const geometry = (m) => {
   return sharp;
 };
 
+/** Puts the parts into a group the way they are used; matOf(part, item) → material. */
+function assemble(group, parts, matOf) {
+  for (const p of parts) {
+    const g = geometry(p.mesh);
+    p.places.forEach(([x, y, z, turn = 0], k) => {
+      const m = new THREE.Mesh(g, matOf(p, p.items?.[k]));
+      m.position.set(x, y, z);
+      m.rotation.z = turn * Math.PI / 180;
+      m.userData = { role: p.role, z, item: p.items?.[k] ?? -1 };
+      group.add(m);
+    });
+  }
+}
+/** Material of a part; kindOf(item) → kind of a box in a drawer. */
+const materialOf = (kind, kindOf) => (p, item) => (p.role !== "box" ? MATS[p.role] : MATS[kind === "layout" ? kindOf(item) : kind]) ?? MATS.box;
+
 /** The parts in use, or lying on the print beds. */
 function show() {
   clear(root);
@@ -54,7 +72,7 @@ function show() {
   const { kind, P, r } = last, base = kind === "base", whole = kind === "layout";
   const has = { objects: r.parts.some((p) => p.role === "objects"), plate: whole && !!P.plate, drawer: whole || (base && !!P.drawer), apart: r.parts.length > 1 };
   for (const [k, input] of Object.entries(options)) input.parentElement.hidden = !has[k] || view.print;
-  const matOf = (p, item) => (p.role !== "box" ? MATS[p.role] : MATS[kind === "layout" ? plan.item(item)?.kind ?? "box" : kind] ?? MATS.box);
+  const matOf = materialOf(kind, (item) => plan.item(item)?.kind);
   if (view.print) {
     const { printed, meshes, plan: beds, bed } = printPlan(last);
     printed.forEach((p, i) => {
@@ -69,16 +87,7 @@ function show() {
     drawer.visible = true;
     return;
   }
-  for (const p of r.parts) {
-    const g = geometry(p.mesh);
-    p.places.forEach(([x, y, z, turn = 0], k) => {
-      const m = new THREE.Mesh(g, matOf(p, p.items?.[k]));
-      m.position.set(x, y, z);
-      m.rotation.z = turn * Math.PI / 180;
-      m.userData = { role: p.role, z, item: p.items?.[k] ?? -1 };
-      root.add(m);
-    });
-  }
+  assemble(root, r.parts, matOf);
   if (has.drawer) {
     const h = P.dh || 40, full = gridOf(P); // the origin is the middle of the cells
     drawer.add(outlineBox(P.dw, P.dd, h, (full.r - full.l) / 2, (full.b - full.f) / 2, h / 2));
@@ -113,6 +122,31 @@ function setup({ page, viewer, refresh }) {
   });
   options.apart = addSlider(page.toggles, "Take apart", 0, (v) => { view.apart = v; sync(); });
 
+  // the form is made anew for each kind and each preset
+  let part = "box"; // the single part shown last
+  const showArea = addAreas(page.form, [
+    { label: "Single part", onClick: () => app.form.open(part) },
+    { label: "Drawer planner", onClick: () => app.form.open("layout") },
+  ]);
+  const arrange = () => {
+    const { kind } = app.form, own = page.form.querySelector("fieldset:has(> .to-drawer)");
+    if (kind !== "layout") part = kind;
+    page.form.dataset.kind = kind;
+    showArea(kind === "layout" ? 1 : 0);
+    // buttons for the drawer: below everything, but at the top for a box that came from there
+    if (own && !own.classList.contains("own")) {
+      own.classList.add("own");
+      if (editing < 0) page.form.append(own); else page.form.prepend(own);
+    }
+    const select = page.form.querySelector("#presets");
+    if (select) attachPicker(select, (v) => (v === "" ? null : { kind, P: { ...KINDS[kind].defaults, ...KINDS[kind].presets[v].values } }));
+  };
+  arrange();
+  new MutationObserver(arrange).observe(page.form, { childList: true });
+  let known = !!location.hash;
+  try { known ||= !!localStorage.getItem(STORE); } catch { /* no storage */ }
+  if (!known) app.form.open("box"); // the first visit starts with a single box
+
   // a click on a box in the drawer selects it in the plan
   const ray = new THREE.Raycaster(), dom = viewer.renderer.domElement;
   let start = null;
@@ -126,9 +160,52 @@ function setup({ page, viewer, refresh }) {
   });
 }
 
+// ------------------------------------------------------------ pictures of the samples
+const pictures = new Map(); // by design, for as long as the page is open
+let studio = null; // small second 3D view, made for the first picture
+
+function createStudio() {
+  const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+  renderer.setSize(560, 420, false); // twice the size it is shown at
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(30, 4 / 3, 1, 10000);
+  camera.up.set(0, 0, 1);
+  const light = (strength, x, y, z) => {
+    const l = new THREE.DirectionalLight(0xffffff, strength);
+    l.position.set(x, y, z);
+    return l;
+  };
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x777777, 1.6), light(1.8, 150, -250, 300), light(0.6, -200, 100, 100)); // as in the 3D view
+  return (object) => {
+    scene.add(object);
+    object.updateMatrixWorld(true);
+    const { center, radius } = new THREE.Box3().setFromObject(object).getBoundingSphere(new THREE.Sphere());
+    camera.position.set(0.5, -1, 0.85).setLength(radius * 3.5).add(center);
+    camera.lookAt(center);
+    renderer.render(scene, camera);
+    scene.remove(object);
+    return renderer.domElement.toDataURL();
+  };
+}
+
+/** Picture and key facts of a design: { image, lines, warnings }. */
+async function draw({ kind, P }) {
+  const key = `${kind} ${JSON.stringify(P)}`;
+  if (pictures.has(key)) return pictures.get(key);
+  const r = await call({ type: "build", kind, params: P });
+  studio ??= createStudio();
+  const items = kind === "layout" ? parseItems(P.items) : [], group = new THREE.Group();
+  assemble(group, r.parts, materialOf(kind, (i) => items[i]?.kind));
+  const picture = { image: studio(group), lines: facts({ kind, P, r }), warnings: r.warnings };
+  clear(group);
+  pictures.set(key, picture);
+  return picture;
+}
+const attachPicker = createPicker(draw);
+
 // ------------------------------------------------------------ drawer plan and single boxes
 let editing = -1; // item of the drawer that is open as a single box
 const plan = createPlan({
+  attachPicker,
   onSelect: () => last && sync(),
   onEdit: (i) => {
     const it = plan.item(i);
@@ -171,6 +248,9 @@ function toDrawer(p, _value, _onChange, kind) {
   };
   const old = editing < 0 ? null : items()[editing]; // (the form does not exist yet when the page opens)
   if (old?.kind === kind) {
+    const text = document.createElement("div");
+    text.textContent = "You are editing a box of the drawer.";
+    row.append(text);
     button("Update it in the drawer", true, () => {
       const list = items(), rest = list.filter((_, i) => i !== editing), it = place(rest, make(), { x: old.x, y: old.y });
       if (it) { list[editing] = it; open(list, editing); }
@@ -193,6 +273,7 @@ const kinds = { layout: KINDS.layout, box: withDrawer("box"), round: withDrawer(
 // ------------------------------------------------------------ build
 async function build({ kind, P }) {
   const { to_drawer: _, ...params } = P;
+  if (kind === "layout" && !location.hash) history.replaceState(null, "", "#kind=layout"); // a link without anything opens a box
   const r = await call({ type: "build", kind, params });
   last = { kind, P: params, r };
   show();
@@ -210,7 +291,8 @@ function printPlan(build) {
   return (build.print = { printed, meshes, bed, plan: arrange(meshes.map((m) => m.size), printed.map((p) => p.places.length), bed) });
 }
 
-function summary({ kind, P, r }, { printed, plan: beds }) {
+/** What a design is, in short lines of HTML. */
+function facts({ kind, P, r }) {
   const i = r.info, lines = [], strong = (t) => `<strong>${esc(t)}</strong>`;
   if (kind === "layout") {
     lines.push(`Grid ${strong(`${i.nx} × ${i.ny}`)} cells with ${strong(plural(i.boxes, "box", "boxes"))}, ${i.free ? `${plural(i.free, "cell")} free` : "no cell free"}.`);
@@ -225,6 +307,10 @@ function summary({ kind, P, r }, { printed, plan: beds }) {
     else if (P.sep === 3) lines.push(`${plural(i.slots, "slot")} for separators, ${mm(i.inner)} mm high inside.`);
     else lines.push(i.rooms > 1 ? `${plural(i.rooms, "compartment")}, the first ${mm(i.room.x1 - i.room.x0)} × ${mm(i.room.y1 - i.room.y0)} × ${mm(i.inner)} mm.` : `Inside ${mm(i.room.x1 - i.room.x0)} × ${mm(i.room.y1 - i.room.y0)} × ${mm(i.inner)} mm.`);
   }
+  return lines;
+}
+function summary(build, { printed, plan: beds }) {
+  const lines = facts(build);
   if (printed.length) lines.push(`About ${weigh(printed)} g of PLA on ${plural(beds.beds.length, "print bed")}.`);
   return lines.join("<br>");
 }
@@ -264,12 +350,12 @@ const link = (href, text) => `<a href="${href}" target="_blank" rel="noopener">$
 createGenerator({
   page: {
     title: "Gridfinity Generator",
-    sub: "Base plates, boxes with separators and holders for round things and batteries. Plan a whole drawer and check it before you print. All values in mm.",
+    sub: "Design a single part or plan a whole drawer. All values in mm.",
     repo: "gridfinity-generator",
     version,
     credits: `Gridfinity was invented by ${link("https://www.youtube.com/watch?v=ra_9zU-mnl8", "Zack Freedman")} · ${link("https://gridfinity.xyz/specification/", "Specification")}`,
   },
-  store: "gridfinity-generator",
+  store: STORE,
   kinds,
   types: { items: (...args) => { editing = -1; return plan.editor(...args); }, to_drawer: toDrawer },
   view: { grid: 840 },

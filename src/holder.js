@@ -2,40 +2,39 @@
 import { FLOOR, LIP_H, R_BOX, UNIT_H, mm, plural } from "./spec.js";
 import { M, C, body, cube, cyl, footHoles, joined, loft, meshOf, outer, outline, room, union } from "./solids.js";
 import { letters } from "./text.js";
-import { MAGNETS, MAGNET_PARAMS } from "./box.js";
+import { FINE, MAGNET, MAGNET_HOLES } from "./box.js";
 
 const FIT = [{ v: 0, label: "As needed" }, { v: 1, label: "Fill a box" }];
 const SAME = [{ v: 1, label: "All the same" }, { v: 0, label: "Mixed" }];
 const number = (P) => !!P.same && !P.fit;
 const standing = (P) => !P.lying;
 
-/** Settings that round objects and batteries share; first and last part of the form. */
+/** Settings that round objects and batteries share; the box and what is folded. */
 const sizeParams = (count) => [
-  { group: "Size", main: true, key: "fit", label: "Box size", type: "choice", value: 0, options: FIT },
-  { group: "Size", main: true, key: "w", label: "Width (cells)", value: 2, min: 1, max: 8, step: 1, when: (P) => !!P.fit },
-  { group: "Size", main: true, key: "d", label: "Depth (cells)", value: 2, min: 1, max: 8, step: 1, when: (P) => !!P.fit },
-  { group: "Size", main: true, key: "count", label: "Number", value: count, min: 1, max: 150, step: 1, when: number },
+  { group: "Box", main: true, key: "fit", label: "Size", type: "choice", value: 0, options: FIT },
+  { group: "Box", main: true, key: "w", label: "Width (cells)", value: 2, min: 1, max: 8, step: 1, when: (P) => !!P.fit },
+  { group: "Box", main: true, key: "d", label: "Depth (cells)", value: 2, min: 1, max: 8, step: 1, when: (P) => !!P.fit },
+  { group: "Box", main: true, key: "count", label: "Number", value: count, min: 1, max: 150, step: 1, when: number },
 ];
-const moreParams = ({ hold, clear, lip }) => [
-  { group: "Pockets", key: "hold", label: "Depth in %", value: hold, min: 15, max: 95, step: 5,
-    hint: "Of the object's length; for lying objects of the diameter, at most 50 %" },
-  { group: "Pockets", key: "clear", label: "Play", value: clear, min: 0, max: 3, step: 0.1, hint: "Added to the diameter" },
-  { group: "Pockets", key: "gap", label: "Wall between", value: 1.6, min: 0.8, max: 20, step: 0.2 },
-  { group: "Pockets", key: "stagger", label: "Staggered rows", type: "checkbox", value: 1, when: (P) => !!P.same && standing(P),
-    hint: "Used for round pockets when more of them fit that way" },
-  { group: "Body", key: "enclose", label: "High walls around", type: "checkbox", value: 0,
-    hint: "As high as the objects, so that another box can stand on top" },
-  { group: "Body", key: "rise", label: "Each row higher by", value: 0, min: 0, max: 30, step: 1, when: (P) => standing(P) && !P.enclose,
-    hint: "Steps like in a stadium, to see the back rows; without stacking lip" },
-  { group: "Body", key: "lip", label: "Stacking lip", type: "checkbox", value: lip, when: (P) => !P.rise || !!P.enclose || !standing(P) },
-  { group: "Magnets", key: "magnet", label: "In the feet", type: "choice", value: 0, options: MAGNETS },
-  ...MAGNET_PARAMS,
+/** Folded groups; `front` is the setting for the text on the front. */
+const SHAPE = "Text, walls and stacking";
+const moreParams = (front, { hold, clear, lip }) => [
+  { group: SHAPE, ...front },
+  { group: SHAPE, key: "enclose", label: "High walls around", type: "checkbox", value: 0, hint: "As high as the objects, to stack another box on top" },
+  { group: SHAPE, key: "lip", label: "Stacking lip", type: "checkbox", value: lip, when: (P) => !P.rise || !!P.enclose || !standing(P) },
+  { group: SHAPE, key: "rise", label: "Steps, each higher", value: 0, min: 0, max: 30, step: 1, when: (P) => standing(P) && !P.enclose, hint: "To see the back rows; 0 = flat" },
+  { group: "Magnets", ...MAGNET },
+  { group: FINE, key: "hold", label: "Pocket depth in %", value: hold, min: 15, max: 95, step: 5 },
+  { group: FINE, key: "clear", label: "Play", value: clear, min: 0, max: 3, step: 0.1, hint: "Added to the diameter" },
+  { group: FINE, key: "gap", label: "Wall between", value: 1.6, min: 0.8, max: 20, step: 0.2 },
+  { group: FINE, key: "stagger", label: "Staggered rows, if more fit", type: "checkbox", value: 1, when: (P) => !!P.same && standing(P) },
+  ...MAGNET_HOLES,
 ];
 
 // ------------------------------------------------------------ round objects
 export const ROUND_PARAMS = [
   { group: "Objects", main: true, key: "lying", label: "They are", type: "choice", value: 0,
-    options: [{ v: 0, label: "Standing" }, { v: 1, label: "Lying" }], hint: "Lying: bottles, cans, pens, rolls of coins or washers" },
+    options: [{ v: 0, label: "Standing" }, { v: 1, label: "Lying" }] },
   { group: "Objects", main: true, key: "same", label: "Sizes", type: "choice", value: 1, options: SAME },
   { group: "Objects", main: true, key: "dia", label: "Diameter", value: 25, min: 2, max: 150, step: 0.5, when: (P) => !!P.same },
   { group: "Objects", main: true, key: "len", label: "Length / height", value: 60, min: 3, max: 300, step: 1, when: (P) => !!P.same },
@@ -44,8 +43,7 @@ export const ROUND_PARAMS = [
     columns: [{ f: "name", label: "Name", type: "text" }, { f: "d", label: "Ø", min: 1, max: 150, step: 0.5 },
       { f: "len", label: "Length", min: 3, max: 300, step: 1 }, { f: "n", label: "No.", min: 1, max: 100, step: 1 }] },
   ...sizeParams(6),
-  { group: "Size", main: true, key: "text", label: "Text in front", type: "text", value: "", maxLength: 60 },
-  ...moreParams({ hold: 40, clear: 0.6, lip: 0 }),
+  ...moreParams({ key: "text", label: "Text in front", type: "text", value: "", maxLength: 60 }, { hold: 40, clear: 0.6, lip: 0 }),
 ];
 
 // ------------------------------------------------------------ batteries & co
@@ -69,8 +67,7 @@ export const CELL_PARAMS = [
     itemLabel: "kind", newItem: { cell: 1, n: 4 },
     columns: [{ f: "cell", label: "Kind", type: "select", options: CELL_OPTIONS }, { f: "n", label: "Number", min: 1, max: 100, step: 1 }] },
   ...sizeParams(12),
-  { group: "Size", main: true, key: "names", label: "Names on the front", type: "checkbox", value: 1 },
-  ...moreParams({ hold: 45, clear: 0.6, lip: 0 }),
+  ...moreParams({ key: "names", label: "Names on the front", type: "checkbox", value: 1 }, { hold: 45, clear: 0.6, lip: 0 }),
 ];
 
 /** What is to be held: [{ name, shape, a, b, len, n, look }]. */

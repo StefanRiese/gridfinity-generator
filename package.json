@@ -1,6 +1,6 @@
 {
   "name": "gridfinity-generator",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
   "description": "Web generator for Gridfinity base plates, boxes, holders and whole drawers",
@@ -12,7 +12,7 @@
   },
   "dependencies": {
     "@fontsource/roboto": "^5.3.1",
-    "3d-generator": "github:StefanRiese/3d-generator#v0.2.0",
+    "3d-generator": "github:StefanRiese/3d-generator#v0.3.0",
     "fflate": "^0.8.4",
     "manifold-3d": "3.5.5",
     "opentype.js": "^2.0.2",

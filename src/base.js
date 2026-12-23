@@ -9,7 +9,7 @@ export const PLATE_PARAMS = [
   { group: "Base plate", key: "style", label: "Style", type: "select", value: 0, options: [
     { v: 0, label: "Light frame" }, { v: 1, label: "With floor" }, { v: 2, label: "Floor + magnets" }, { v: 3, label: "Floor + screws" }] },
   { group: "Base plate", key: "edge", label: "Fill the drawer's edge", type: "checkbox", value: 1,
-    hint: "Solid edge around the cells, so that the plate cannot slide" },
+    hint: "So that the plate cannot slide" },
   { group: "Base plate", key: "align_x", label: "Spare width", type: "choice", value: 0,
     options: [{ v: 0, label: "Both" }, { v: -1, label: "Left" }, { v: 1, label: "Right" }] },
   { group: "Base plate", key: "align_y", label: "Spare depth", type: "choice", value: 1,
@@ -17,8 +17,8 @@ export const PLATE_PARAMS = [
   { group: "Base plate", key: "play", label: "Play in the drawer", value: 1, min: 0, max: 5, step: 0.5 },
 ];
 export const BED_PARAMS = [
-  { group: "Printer", key: "bed_x", label: "Bed width", value: BED.x, min: 90, max: 500, step: 5 },
-  { group: "Printer", key: "bed_y", label: "Bed depth", value: BED.y, min: 90, max: 500, step: 5 },
+  { group: "Print bed", key: "bed_x", label: "Bed width", value: BED.x, min: 90, max: 500, step: 5 },
+  { group: "Print bed", key: "bed_y", label: "Bed depth", value: BED.y, min: 90, max: 500, step: 5 },
 ];
 export const BASE_PARAMS = [
   { group: "Size", main: true, key: "drawer", label: "Given by", type: "choice", value: 0, options: [{ v: 0, label: "Cells" }, { v: 1, label: "Drawer" }] },
@@ -26,9 +26,9 @@ export const BASE_PARAMS = [
   { group: "Size", main: true, key: "ny", label: "Depth (cells)", value: 3, min: 1, max: 20, step: 1, when: (P) => !DRAWER(P) },
   { group: "Size", main: true, key: "dw", label: "Drawer width", value: 330, min: 42, max: 850, step: 1, when: DRAWER },
   { group: "Size", main: true, key: "dd", label: "Drawer depth", value: 240, min: 42, max: 850, step: 1, when: DRAWER },
-  ...PLATE_PARAMS.map((p) => ({ ...p, main: p.key === "style", ...(p.key === "style" ? {} : { when: DRAWER }) })),
-  { group: "Printer", key: "split", label: "Split to fit the bed", type: "checkbox", value: 1,
-    hint: "The pieces are held together by small keys pushed in from below" },
+  ...PLATE_PARAMS.map((p) => (p.key === "style" ? { ...p, group: "Size", main: true } : { ...p, group: "Fit in the drawer", when: DRAWER })),
+  { group: "Print bed", key: "split", label: "Split to fit the bed", type: "checkbox", value: 1,
+    hint: "Small keys hold the pieces together from below" },
   ...BED_PARAMS.map((p) => ({ ...p, when: (P) => !!P.split })),
 ];
 

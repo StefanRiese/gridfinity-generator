@@ -28,8 +28,11 @@ function caption(it) {
   return `${S.h}`;
 }
 
-/** plan = createPlan({ onSelect(index), onEdit(index) }); plan.editor is a setting type for the form. */
-export function createPlan({ onSelect, onEdit }) {
+/**
+ * plan = createPlan({ attachPicker, onSelect(index), onEdit(index) }); plan.editor is a setting type for the form.
+ * attachPicker adds pictures to a list of samples, see createPicker.
+ */
+export function createPlan({ attachPicker, onSelect, onEdit }) {
   let items = [], selected = -1, nx = 1, ny = 1, brush = NEW;
   let view = null; // elements of the row that is shown
 
@@ -97,8 +100,8 @@ export function createPlan({ onSelect, onEdit }) {
     tools();
   }
 
-  /** Sample chooser; a design that is no sample shows as its own entry. */
-  function chooser(kind, values, onPick) {
+  /** Sample chooser; a design that is no sample shows as its own entry. With `it`, the pictures have the size of that box. */
+  function chooser(kind, values, onPick, it = null) {
     const sel = el("select");
     const own = changes(kind, values);
     let found = false;
@@ -119,6 +122,10 @@ export function createPlan({ onSelect, onEdit }) {
       o.selected = true;
       sel.prepend(o);
     }
+    attachPicker(sel, (v) => {
+      const [k, i] = v ? v.split(":") : [kind], own = v ? SAMPLES[k][Number(i)].values : values;
+      return { kind: k, P: it ? itemSettings({ ...it, kind: k, values: changes(k, own) }) : { ...DESIGNS[k].defaults, ...own } };
+    });
     sel.addEventListener("change", () => {
       if (!sel.value) return;
       const [k, i] = sel.value.split(":");
@@ -136,7 +143,7 @@ export function createPlan({ onSelect, onEdit }) {
     const { tools: box } = view, it = items[selected], bar = el("div", "plan-bar"), out = [];
     if (it) {
       out.push(el("strong", "", itemName(it)));
-      out.push(line("Content", chooser(it.kind, it.values, (s) => { Object.assign(it, s); brush = s; commit(); })));
+      out.push(line("Content", chooser(it.kind, it.values, (s) => { Object.assign(it, s); brush = s; commit(); }, it)));
       if (it.kind === "box") {
         const n = el("input");
         Object.assign(n, { type: "number", min: 2, max: 24, step: 1, value: itemSettings(it).h });

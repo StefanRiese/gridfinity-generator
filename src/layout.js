@@ -81,11 +81,11 @@ export function freeCells(items, nx, ny) {
 export const LAYOUT_PARAMS = [
   { group: "Drawer, inside", main: true, key: "dw", label: "Width", value: 345, min: 42, max: 850, step: 1 },
   { group: "Drawer, inside", main: true, key: "dd", label: "Depth", value: 260, min: 42, max: 850, step: 1 },
-  { group: "Drawer, inside", main: true, key: "dh", label: "Height", value: 80, min: 0, max: 300, step: 1, hint: "To check that everything fits below the top; 0 = no check" },
+  { group: "Drawer, inside", main: true, key: "dh", label: "Height", value: 80, min: 0, max: 300, step: 1, hint: "0 = do not check the height" },
   { group: "Boxes", main: true, key: "items", label: "Boxes", type: "items", value: "" },
-  { group: "Magnets", key: "magnets", label: "Magnets in all boxes", type: "checkbox", value: 0, hint: "Goes with the base plate style Floor + magnets" },
   { group: "Base plate", key: "plate", label: "Make the base plate", type: "checkbox", value: 1 },
   ...PLATE_PARAMS.map((p) => ({ ...p, when: (P) => !!P.plate || p.key.startsWith("align") || p.key === "play" })),
+  { group: "Base plate", key: "magnets", label: "Magnets in all boxes", type: "checkbox", value: 0, hint: "Goes with the style Floor + magnets" },
   ...BED_PARAMS,
 ];
 

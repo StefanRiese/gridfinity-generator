@@ -1,8 +1,7 @@
 @import "3d-generator/style.css";
 
-/* what to make: the drawer over the whole width, the single parts in pairs */
-.seg[aria-label="What to make"] { display: grid; grid-template-columns: 1fr 1fr; }
-.seg[aria-label="What to make"] button[data-kind="layout"] { grid-column: 1 / -1; }
+/* the drawer is an area of its own, not one of the parts */
+.kinds [data-kind="layout"], [data-kind="layout"] > fieldset > .kinds { display: none; }
 
 /* space between the buttons below the settings and the download section */
 .actions { padding-bottom: 20px; }
@@ -38,7 +37,35 @@
 .plan-bar { display: flex; gap: 6px; }
 .plan-bar button { flex: 1; padding: 6px 4px; }
 
+.own > legend { display: none; }
+form fieldset.own:not([hidden]) { border: none; padding: 0; }
+form > .own:first-child { margin: 0 0 14px; }
+form > .own:first-child .to-drawer { padding: 10px; border: 1px solid var(--accent); border-radius: 6px; font-size: 0.85rem; }
 .to-drawer button { width: 100%; margin-top: 4px; }
 .to-drawer > .revert { display: none; }
 
 #toggles label[hidden] { display: none; }
+
+/* open list of samples with a picture of the one under the pointer */
+.picker { position: fixed; z-index: 20; display: flex; gap: 8px; align-items: flex-start; }
+.picker.up { align-items: flex-end; }
+.picker-list, .picker-card { background: var(--panel); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 6px 24px rgba(0, 0, 0, 0.25); }
+.picker-list { flex: none; max-height: inherit; overflow-y: auto; padding: 4px; font-size: 0.85rem; outline: none; }
+.picker-group { padding: 8px 8px 3px; font-size: 0.75rem; font-weight: 600; color: var(--muted); }
+.picker-option { padding: 5px 8px; white-space: nowrap; border-radius: 4px; cursor: pointer; }
+.picker-option[aria-selected="true"] { font-weight: 600; }
+.picker-option.on { background: var(--accent); color: var(--accent-text); }
+.picker-card { width: 300px; padding: 10px 12px; font-size: 0.8rem; line-height: 1.4; pointer-events: none; }
+.picker-card.none { visibility: hidden; }
+.picker-card img { display: block; width: 100%; aspect-ratio: 4 / 3; margin-bottom: 6px; }
+.picker-card img[hidden] { display: none; }
+.picker-card > strong { font-size: 0.9rem; }
+.picker-card.busy img, .picker-card.busy div { opacity: 0.25; }
+.picker-warning { color: var(--bad); }
+/* no room beside the list */
+@media (max-width: 700px) {
+  .picker { flex-direction: column; }
+  .picker.up { flex-direction: column-reverse; align-items: flex-start; }
+  .picker-list { flex: 0 1 auto; min-height: 120px; }
+  .picker-card { flex: none; width: 220px; }
+}
