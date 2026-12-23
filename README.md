@@ -2,6 +2,8 @@
 
 # Gridfinity Generator
 
+**[Open the generator](https://stefanriese.github.io/gridfinity-generator/)**
+
 Base plates, boxes with separators and holders for round objects and batteries, for the
 [Gridfinity](https://gridfinity.xyz/) storage system by Zack Freedman. It runs in your browser: set the size, see a 3D
 preview, download 3MF or STL. Plan a whole drawer and check it before you print. Nothing is uploaded.
